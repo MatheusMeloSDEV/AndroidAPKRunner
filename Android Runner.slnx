@@ -1,0 +1,9 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="Android Runner/Android Runner.csproj" Id="88f7a99d-8324-4382-9127-7a5fece6882d">
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+</Solution>
