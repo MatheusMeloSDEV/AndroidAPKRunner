@@ -167,32 +167,51 @@ public class WsaLauncher
     public static List<string> GetInstalledPackages()
     {
         List<string> packages = new List<string>();
-        RunAdbCommand("connect 127.0.0.1:58526"); // Garante conexão
+
+        // 1. Garante a conexão antes de listar
+        RunAdbCommand("connect 127.0.0.1:58526");
 
         ProcessStartInfo psi = new ProcessStartInfo
         {
             FileName = AdbPath,
-            Arguments = "shell cmd package list packages -3",
+            Arguments = "shell pm list packages -3",
             RedirectStandardOutput = true,
             UseShellExecute = false,
-            CreateNoWindow = true
+            CreateNoWindow = true,
+            // Removi a linha do Encoding daqui
         };
 
         try
         {
-            using (Process p = Process.Start(psi))
+            using (Process p = new Process())
             {
+                p.StartInfo = psi;
+                // A FORMA CORRETA NO .NET FRAMEWORK:
+                p.StartInfo.StandardOutputEncoding = Encoding.UTF8;
+
+                p.Start();
+
                 string output = p.StandardOutput.ReadToEnd();
-                p.WaitForExit();
+                p.WaitForExit(5000);
+
                 using (StringReader reader = new StringReader(output))
                 {
                     string line;
                     while ((line = reader.ReadLine()) != null)
-                        if (line.StartsWith("package:")) packages.Add(line.Substring(8).Trim());
+                    {
+                        if (line.StartsWith("package:"))
+                        {
+                            packages.Add(line.Replace("package:", "").Trim());
+                        }
+                    }
                 }
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Debug.WriteLine("Erro ADB: " + ex.Message);
+        }
+
         return packages;
     }
 
@@ -277,6 +296,12 @@ public class WsaLauncher
             UseShellExecute = false,
             CreateNoWindow = true
         };
-        using (Process p = Process.Start(psi)) { p.WaitForExit(); }
+        using (Process p = Process.Start(psi))
+        {
+            if (!p.WaitForExit(5000)) // Espera no máximo 5 segundos
+            {
+                p.Kill();
+            }
+        }
     }
 }
